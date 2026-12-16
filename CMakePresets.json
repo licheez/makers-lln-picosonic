@@ -1,0 +1,59 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "native-tests",
+      "inherits": "base",
+      "cacheVariables": {
+        "MAKERS_LLN_NATIVE_TESTS": true
+      }
+    },
+    {
+      "name": "native-coverage",
+      "inherits": "native-tests",
+      "cacheVariables": {
+        "PICOSONIC_COVERAGE": true
+      }
+    },
+    {
+      "name": "arduino-avr",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/arduino-avr.cmake",
+      "cacheVariables": {
+        "MAKERS_LLN_NATIVE_TESTS": false
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "native-tests", "configurePreset": "native-tests" },
+    { "name": "native-coverage", "configurePreset": "native-coverage" },
+    { "name": "arduino-avr", "configurePreset": "arduino-avr" }
+  ],
+  "testPresets": [
+    {
+      "name": "native-tests",
+      "configurePreset": "native-tests",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    {
+      "name": "native-coverage",
+      "inherits": "native-tests",
+      "configurePreset": "native-coverage"
+    }
+  ]
+}
