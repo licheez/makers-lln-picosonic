@@ -15,16 +15,66 @@
 
 ## 📘 Introduction
 
-PicoSonic is a MakersLLN project for exploring ultrasonic distance measurement
-with a classic Arduino Nano (ATmega328P) and an HC-SR04 sensor. The goal is
-to keep the sketch responsive while the sensor waits for an echo.
+MakersLLN PicoSonic measures distance in whole centimeters with an HC-SR04
+and a classic Arduino Nano (ATmega328P). Call `sync()` on every pass through
+`loop()` so your sketch can do other work between echo samples.
 
-**Version 0.1.0 is under development.** The public header, native tests and
-Arduino build are in place. The constructor and methods are declared only.
-You can compile the integration sketch now. Measuring distance and validating
-the sensor on hardware are still ahead.
+**Version 0.1.0 is under development.** The C++11 library uses cooperative
+polling without dynamic allocation, blocking waits or capture interrupts.
 
 ## 🚀 Quick start
+
+### 📏 Read distances on the Nano
+
+Install the repository ZIP in the Arduino IDE and wire the HC-SR04 to the
+classic 5 V Nano.
+
+| HC-SR04 | Nano |
+| --- | --- |
+| VCC | 5V |
+| GND | GND |
+| TRIG | D4 |
+| ECHO | D2 |
+
+Upload this sketch and open the serial monitor at **115200 baud**.
+It prints one line per result, even when the distance stays the same.
+
+```cpp
+#include <PicoSonic.h>
+
+using makerslln::picosonic::Measurement;
+using makerslln::picosonic::MeasurementStatus;
+using makerslln::picosonic::PicoSonic;
+
+PicoSonic sensor(4, 2); ///< TRIG on D4 and ECHO on D2.
+
+/** @brief Starts the sensor with the default 100 ms interval. */
+void setup()
+{
+    Serial.begin(115200);
+    const char* error = sensor.begin();
+    if (error)
+        Serial.println(error);
+}
+
+/** @brief Prints each new distance or reports an invalid measurement. */
+void loop()
+{
+    const Measurement result = sensor.sync();
+    if (!result.updated)
+        return;
+
+    if (result.status == MeasurementStatus::Valid)
+    {
+        Serial.print(result.distanceCm);
+        Serial.println(F(" cm"));
+    }
+    else
+        Serial.println(F("Invalid measurement"));
+}
+```
+
+### 🔧 Compile without hardware
 
 To check that Arduino can find PicoSonic, install Arduino CLI and run these
 commands from the repository root. No board or sensor is required.
@@ -35,32 +85,50 @@ arduino-cli core install arduino:avr@1.8.8
 arduino-cli compile --fqbn arduino:avr:nano:cpu=atmega328 --library . examples/BuildSmokeTest
 ```
 
-[BuildSmokeTest](examples/BuildSmokeTest/BuildSmokeTest.ino) includes
-`<PicoSonic.h>` and leaves `setup()` and `loop()` empty. A successful build
-checks library discovery and compilation without uploading firmware.
+[BuildSmokeTest](examples/BuildSmokeTest/BuildSmokeTest.ino) checks that the
+full public API compiles and links. The sketch calls `begin()`, changes the
+interval to 61 ms, reads it back and polls with `sync()` without serial output.
+The compile command does not upload firmware.
 
 ## 📖 Public API
 
-The following contract describes the planned behavior of the declarations
-in [PicoSonic.h](src/PicoSonic.h). All public types belong to
+Include [PicoSonic.h](src/PicoSonic.h). All public types belong to
 `makerslln::picosonic`.
 
 | Member | Contract |
 | --- | --- |
-| `PicoSonic(triggerPin, echoPin)` | Bind two required pins for the lifetime of the instance without accessing hardware. |
-| `begin(intervalMs = 100)` | Initialize the hardware and reset the measurement state. |
-| `setInterval(intervalMs)` | Change the interval between triggers in milliseconds. |
-| `getInterval() const` | Return the current interval in milliseconds. |
+| `PicoSonic(triggerPin, echoPin)` | Bind two distinct digital pins for the lifetime of the instance without accessing hardware. |
+| `begin(intervalMs = 100)` | Configure the pins, cancel any active capture and reset the result to `Pending`. |
+| `setInterval(intervalMs)` | Change the minimum time between attempt starts without interrupting an active capture. |
+| `getInterval() const` | Return the configured interval in milliseconds, initially 100. |
 | `sync()` | Advance measurement without blocking and return a `Measurement` by value. |
 
-`begin()` and `setInterval()` return `nullptr` on success or an English error
-message on failure. The echo timeout is fixed at **30 ms**, independent of
-the trigger interval.
+`begin()` and `setInterval()` accept **61 to 65,535 ms** inclusive. They return
+`nullptr` on success or an English error message on failure. A failed call
+leaves the previous configuration, active capture and last result intact.
+You can call `setInterval()` before initialization. Each successful `begin()`
+applies its own argument, which defaults to **100 ms**.
+
+### ⏱️ Polling and timing
+
+**Call `sync()` on every pass through `loop()`.** The interval controls when
+an attempt starts. Long gaps between calls can distort the measured pulse
+width or cause the sketch to miss an echo entirely.
+
+- The first attempt is due one interval after `begin()`. Later attempts use
+  the last attempt start as their timing reference. Missed attempts are skipped.
+- If ECHO is already high, PicoSonic publishes `Invalid` and leaves TRIG low.
+- Otherwise, TRIG goes high. The first call at or after 16 µs lowers it.
+  Both ECHO edges must be observed strictly before **30 ms** have elapsed
+  since TRIG went high. A timeout publishes `Invalid`.
+- Keep calling `sync()` after an error. The next attempt starts automatically.
 
 ### 📏 Reading a measurement
 
 Check `updated` to see whether this call published a result. Check `status`
-to decide whether to use `distanceCm`, rounded to the nearest centimeter.
+to decide whether to use `distanceCm`. PicoSonic divides the observed pulse
+width by 58 µs per centimeter and rounds to the nearest whole centimeter.
+A result that rounds to zero is `Invalid`.
 
 | Example sequence of calls to `sync()` | `updated` | `status` | `distanceCm` |
 | --- | --- | --- | ---: |
@@ -100,8 +168,11 @@ cmake --build --preset native-tests
 ctest --preset native-tests
 ```
 
-The [native smoke test](tests/SmokeTests.cpp) checks that the public header
-compiles without the Arduino core.
+The [native smoke test](tests/SmokeTests.cpp) checks the public header.
+[FakeArduino](tests/support/FakeArduino.h) supplies the clock and pin levels
+for the [Arduino adapter](tests/ArduinoAdapterTests.cpp),
+[echo capture](tests/EchoCaptureTests.cpp) and [public API](tests/PicoSonicTests.cpp)
+tests. These tests run without the Arduino core or a connected board.
 
 For coverage, use GCC with its matching `gcov`. Install `gcovr` in your
 active Python environment and make sure CLion can find it on `PATH`.
@@ -114,8 +185,7 @@ cmake --build --preset native-coverage --target coverage
 
 The `coverage` target clears old counters, runs CTest and writes
 `coverage.txt` and `coverage.json` under `build/native-coverage/`.
-It requires **100% line coverage** under `src/` once executable lines exist.
-There are currently no executable lines to cover, so no percentage applies.
+The build fails if coverage falls below **100% of executable lines** under `src/`.
 
 ### 🔌 Arduino Nano
 
