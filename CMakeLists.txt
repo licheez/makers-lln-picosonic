@@ -55,6 +55,7 @@ if (MAKERS_LLN_NATIVE_TESTS)
             tests/SmokeTests.cpp
             tests/ArduinoAdapterTests.cpp
             tests/EchoCaptureTests.cpp
+            tests/PicoSonicTests.cpp
             tests/support/Arduino.h
             tests/support/FakeArduino.h
             tests/support/FakeArduino.cpp

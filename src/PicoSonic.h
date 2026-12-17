@@ -8,6 +8,8 @@
 
 #include <stdint.h>
 
+#include "detail/EchoCapture.h"
+
 namespace makerslln
 {
     namespace picosonic
@@ -31,14 +33,15 @@ namespace makerslln
         /**
          * @brief Measures distance using an ultrasonic sensor such as the HC-SR04.
          *
-         * @details Call begin() to initialize the sensor, then call sync()
-         * repeatedly from the sketch loop. The echo timeout is fixed at 30 ms.
+         * @details Call begin() to initialize the sensor, then call sync() on
+         * every pass through loop(). Capture uses cooperative polling. Long
+         * gaps between calls can distort the measured width or miss an echo.
          */
         class PicoSonic
         {
         public:
             /**
-             * @brief Binds the sensor to two pins for the lifetime of the instance.
+             * @brief Binds two distinct digital pins for the lifetime of the instance.
              * @param triggerPin Arduino output connected to the trigger input.
              * @param echoPin Arduino input connected to the echo output.
              * @note Construction does not access hardware.
@@ -47,21 +50,29 @@ namespace makerslln
 
             /**
              * @brief Initializes the hardware and resets the measurement state.
-             * @param intervalMs Interval between triggers in milliseconds. Defaults to 100 ms.
+             * @param intervalMs Minimum interval between attempt starts, in milliseconds
+             * (61 to 65535 inclusive, default 100).
              * @return nullptr on success, or an English error message on failure.
+             * @details A successful call cancels any active capture, restores the
+             * initial Pending result and schedules the first attempt one interval later.
              */
             const char* begin(uint16_t intervalMs = 100);
 
             /**
-             * @brief Changes the interval between triggers.
-             * @param intervalMs Interval between triggers in milliseconds.
+             * @brief Changes the interval without interrupting an active capture.
+             * @param intervalMs Minimum interval between attempt starts, in milliseconds
+             * (61 to 65535 inclusive).
              * @return nullptr on success, or an English error message on failure.
+             * @details The new interval is measured from the last attempt start
+             * or from initialization if no attempt has started. An invalid
+             * interval leaves the previous setting unchanged.
              */
             const char* setInterval(uint16_t intervalMs);
 
             /**
-             * @brief Returns the current trigger interval.
-             * @return Interval between triggers in milliseconds.
+             * @brief Returns the configured measurement interval.
+             * @return Minimum interval between attempt starts in milliseconds,
+             * initially 100 ms.
              */
             uint16_t getInterval() const;
 
@@ -70,14 +81,26 @@ namespace makerslln
              * @return A Measurement by value. Measurement::updated is true only
              * when this call publishes a result, even if it matches the previous one.
              *
-             * @details Before begin(), returns the initial state without accessing
-             * hardware. Until the first result, the status is Pending, the distance
-             * is zero and updated is false.
+             * @details Until begin() succeeds, sync() returns the initial state
+             * without accessing hardware. Until the first result, the status is
+             * Pending, the distance is zero and updated is false.
+             *
+             * If ECHO is already high when an attempt is due, the attempt is
+             * invalid and TRIG stays low. Both echo edges must be observed
+             * strictly before the 30 ms deadline measured from TRIG going high.
+             * A timeout publishes an invalid result. Attempts resume automatically
+             * after an error. Missed attempts are skipped.
              *
              * Between publications, the last status and distance are preserved.
              * An invalid result replaces any previous valid distance with zero.
              */
             Measurement sync();
+
+        private:
+            detail::EchoCapture _capture; ///< Owns the pin bindings and capture state.
+            uint16_t _intervalMs = 100; ///< Minimum time between attempt starts in milliseconds.
+            MeasurementStatus _lastStatus = MeasurementStatus::Pending; ///< Last published status.
+            uint16_t _lastDistanceCm = 0; ///< Last distance in centimeters, or zero if unavailable.
         };
     }
 }
