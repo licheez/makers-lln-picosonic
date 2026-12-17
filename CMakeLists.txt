@@ -12,6 +12,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(picosonic STATIC
         src/PicoSonic.h
         src/PicoSonic.cpp
+        src/infrastructure/ArduinoAdapter.h
+        src/infrastructure/ArduinoAdapter.cpp
 )
 target_include_directories(picosonic PUBLIC src)
 target_compile_features(picosonic PUBLIC cxx_std_11)
@@ -43,9 +45,16 @@ if (MAKERS_LLN_NATIVE_TESTS)
     endfunction()
     picosonic_add_googletest()
 
+    # Compile the production adapter against the simulated Arduino core on the host.
+    target_include_directories(picosonic PRIVATE tests/support)
+
     enable_testing()
     add_executable(picosonic_tests
             tests/SmokeTests.cpp
+            tests/ArduinoAdapterTests.cpp
+            tests/support/Arduino.h
+            tests/support/FakeArduino.h
+            tests/support/FakeArduino.cpp
     )
     target_link_libraries(picosonic_tests PRIVATE picosonic GTest::gtest_main)
 
