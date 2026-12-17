@@ -14,6 +14,8 @@ add_library(picosonic STATIC
         src/PicoSonic.cpp
         src/infrastructure/ArduinoAdapter.h
         src/infrastructure/ArduinoAdapter.cpp
+        src/detail/EchoCapture.h
+        src/detail/EchoCapture.cpp
 )
 target_include_directories(picosonic PUBLIC src)
 target_compile_features(picosonic PUBLIC cxx_std_11)
@@ -52,6 +54,7 @@ if (MAKERS_LLN_NATIVE_TESTS)
     add_executable(picosonic_tests
             tests/SmokeTests.cpp
             tests/ArduinoAdapterTests.cpp
+            tests/EchoCaptureTests.cpp
             tests/support/Arduino.h
             tests/support/FakeArduino.h
             tests/support/FakeArduino.cpp
