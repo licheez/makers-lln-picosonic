@@ -32,7 +32,7 @@ and a classic Arduino Nano (ATmega328P). Call `sync()` on every pass through
 
 ## 📦 Installation
 
-This guide covers MakersLLN PicoSonic **0.1.0** for Arduino AVR.
+This guide covers MakersLLN PicoSonic **1.0.0** for Arduino AVR.
 
 1. Open the [PicoSonic repository](https://github.com/licheez/makers-lln-picosonic) and choose **Code → Download ZIP**.
 2. In the Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library…** and select the archive.

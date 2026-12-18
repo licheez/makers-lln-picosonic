@@ -19,8 +19,9 @@ hardware is a classic Arduino Nano (ATmega328P) and an HC-SR04 sensor.
 ## Project and build conventions
 
 - Use `makers-lln-picosonic` for the repository and `MakersLLN PicoSonic`
-  for the Arduino library. Set the initial version to `0.1.0` in CMake and
-  `library.properties`. Use the Arduino category `Sensors`.
+  for the Arduino library. The first stable release is `1.0.0`. Keep the version
+  in CMake, `library.properties` and the README in sync. Use the Arduino
+  category `Sensors`.
 - Use the neighboring `makers-lln-picosound` project as an infrastructure
   reference. Keep PicoSonic independent of the PicoSound directory.
 - Start with a CMake `STATIC` target named `picosonic` and a minimal
