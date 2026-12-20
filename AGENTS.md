@@ -109,9 +109,14 @@ replaces a previous valid result. Invalid or unavailable distances are zero.
 
 ## Verification
 
-- Use native Google Test and CTest. Enforce 100% coverage of executable
-  source lines under `src/` with GCC, gcov and gcovr. Report an empty set
-  of executable lines separately.
+- Use native Google Test and CTest with GCC, matching gcov and gcovr.
+  Require 100% coverage of executable lines, functions and branches in
+  instrumented code under `src/`. For each metric, check that the project
+  total is positive and the covered count equals the total exactly.
+- Keep the `src/` filter and use `--exclude-throw-branches` to omit only
+  exception paths marked by gcov. The Nano build disables C++ exceptions.
+  Use the raw diagnostic in the README to investigate changes in the
+  excluded branches. Keep `coverage.txt` and `coverage.json` for CI.
 - Use Arduino CLI to compile the integration sketch for
   `arduino:avr:nano:cpu=atmega328`.
 - Report native tests, coverage, AVR builds and physical hardware checks

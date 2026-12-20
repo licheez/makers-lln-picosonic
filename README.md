@@ -316,7 +316,7 @@ on the first native configuration.
 | [CMake preset](CMakePresets.json) | Purpose | Output directory |
 | --- | --- | --- |
 | `native-tests` | Build and run Google Test on the host | `build/native-tests/` |
-| `native-coverage` | Measure native line coverage with GCC | `build/native-coverage/` |
+| `native-coverage` | Check line, function and branch coverage with GCC | `build/native-coverage/` |
 | `arduino-avr` | Build the AVR library and Nano sketch | `build/arduino-avr/` |
 
 In CLion, open the repository root and enable the three presets under
@@ -350,7 +350,19 @@ cmake --build --preset native-coverage --target coverage
 
 The `coverage` target clears old counters, runs CTest and writes
 `coverage.txt` and `coverage.json` under `build/native-coverage/`.
-The build fails if coverage falls below **100% of executable lines** under `src/`.
+The build requires **100% coverage of executable lines, functions and
+branches** in instrumented code under `src/`. Each project-wide total
+must be positive and match its covered count exactly.
+
+The Nano build disables C++ exceptions. The native report uses
+`--exclude-throw-branches` to omit exception paths marked by gcov.
+To inspect all branches, including those paths, run the following command
+from the repository root after the coverage build. Use the same `gcov`
+on `PATH` as the build. This command leaves the two reports intact.
+
+```sh
+gcovr --root . --filter "src/" --txt-metric branch build/native-coverage
+```
 
 ### 🔌 Arduino Nano
 
@@ -378,8 +390,9 @@ D7 to D2 through a 1 kΩ resistor. See the sketch header for mode selection.
 
 The [GitHub Actions workflow](https://github.com/licheez/makers-lln-picosonic/blob/main/.github/workflows/ci.yml)
 runs on pushes to `main` and on pull requests. The native job runs tests,
-checks line coverage and uploads available reports as `pico-sonic-coverage`,
-even if the coverage check fails. The AVR job builds the library and
+checks [line, function and branch coverage](#-native-tests-and-coverage)
+and uploads available reports as `pico-sonic-coverage` even if the coverage
+check fails. The AVR job builds the library and
 [BuildSmokeTest](extras/validation/BuildSmokeTest/BuildSmokeTest.ino)
 for the classic Nano.
 

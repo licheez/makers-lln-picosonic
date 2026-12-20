@@ -27,7 +27,7 @@ jobs:
           cmake --preset native-tests
           cmake --build --preset native-tests
           ctest --preset native-tests
-      - name: Check line coverage
+      - name: Check line, function and branch coverage
         run: |
           cmake --preset native-coverage
           cmake --build --preset native-coverage --target coverage
