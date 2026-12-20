@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title description">
+  <title id="title">PicoSonic · Measuring 20 cm with an HC-SR04</title>
+  <desc id="description">Two linear time scales start at the same rising edge of TRIG. In this example TRIG stays high for 16 microseconds. Calls to sync observe ECHO rising at 200 and falling at 1,360 microseconds. The 1,160 microsecond width gives 20 cm. Only the call observing the fall returns updated true. Both edges must be detected before 30 milliseconds. The next attempt is due at 100 milliseconds by default.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #18324b; font-size: 19px; font-variant-numeric: tabular-nums }
+    .heading { font-size: 26px; font-weight: 700 }
+    .subheading { font-size: 21px; font-weight: 600 }
+    .tick { fill: #425d71; font-size: 18px }
+    .name { font-weight: 600 }
+    .grid { fill: none; stroke: #d3e2e8; stroke-width: 1.4 }
+    .guide { fill: none; stroke: #9db8c3; stroke-width: 1.5; stroke-dasharray: 4 5 }
+    .trigger { fill: none; stroke: #bc4813; stroke-width: 3.5; stroke-linejoin: round }
+    .echo { fill: none; stroke: #00776f; stroke-width: 4.5; stroke-linejoin: round }
+    .orange { fill: #a33d0e; font-weight: 600 }
+    .teal { fill: #006c66; font-weight: 600 }
+    .leader { fill: none; stroke: #00776f; stroke-width: 1.8 }
+    .scale { fill: none; stroke: #425d71; stroke-width: 1.8 }
+  </style>
+  <rect x="1" y="1" width="1118" height="678" rx="18" fill="#fbfdfe" stroke="#d3e2e8" stroke-width="2"/>
+  <text class="heading" x="35" y="46">PicoSonic · Measuring 20 cm</text>
+  <text class="tick" x="1085" y="45" text-anchor="end">Arduino Nano · HC-SR04</text>
+  <path class="grid" d="M35 72H1085M35 494H1085"/>
+
+  <!-- Capture example from EchoCaptureTests. x = 170 + 0.6 times elapsed microseconds. -->
+  <g id="capture">
+    <text class="subheading" x="35" y="113">One measurement · time from the start of TRIG</text>
+    <text class="tick" x="1085" y="113" text-anchor="end">Dots show selected calls to sync()</text>
+    <path class="guide" d="M170 151V455M290 247V455M986 247V455"/>
+    <text class="orange" x="35" y="182">TRIG</text>
+    <text class="tick" x="35" y="206">D4 · out</text>
+    <path fill="#fbe4d7" d="M170 204V152H179.6V204Z"/>
+    <path id="trig" class="trigger" d="M138 204H170V152H179.6V204H1070"/>
+    <path fill="none" d="M179.6 174L202 152H221" stroke="#bc4813" stroke-width="1.8"/>
+    <text class="orange" x="233" y="159">16 µs minimum</text>
+
+    <text class="teal" x="35" y="296">ECHO</text>
+    <text class="tick" x="35" y="320">D2 · in</text>
+    <path fill="#d2efea" d="M290 326V259H986V326Z"/>
+    <path id="echo" class="echo" d="M138 326H290V259H986V326H1070"/>
+    <path class="leader" d="M298 292H461M815 292H978"/>
+    <path fill="#00776f" d="M296 292l11 -5v10ZM980 292l-11 -5v10Z"/>
+    <text class="teal subheading" x="638" y="299" text-anchor="middle">1,160 µs ÷ 58 µs/cm = 20 cm</text>
+    <path class="leader" d="M290 326V369M986 326V398"/>
+    <circle cx="290" cy="326" r="5" fill="#00776f"/>
+    <circle cx="986" cy="326" r="5" fill="#00776f"/>
+
+    <!-- Selected calls only. The first pair raises and lowers TRIG. -->
+    <text class="name" x="35" y="376">sync()</text>
+    <path class="grid" d="M138 369H1070"/>
+    <path id="polls" d="M194 369H1070" stroke="#425d71" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 24"/>
+    <g fill="#bc4813">
+      <circle cx="170" cy="369" r="3.5"/>
+      <circle cx="179.6" cy="369" r="3.5"/>
+    </g>
+    <g fill="#00776f">
+      <circle cx="290" cy="369" r="6"/>
+      <circle cx="986" cy="369" r="7"/>
+    </g>
+    <text class="name" x="35" y="421">updated</text>
+    <path class="grid" d="M170 414H508M584 414H927"/>
+    <text class="tick" x="546" y="421" text-anchor="middle">false</text>
+    <rect x="956" y="397" width="60" height="34" rx="8" fill="#006c66"/>
+    <text x="986" y="420" text-anchor="middle" style="fill:white;font-weight:600">true</text>
+    <text class="tick" x="1070" y="421" text-anchor="end">false</text>
+
+    <text class="tick" x="35" y="472">Time (µs)</text>
+    <path class="scale" d="M170 446H1070M170 446v8M290 446v8M530 446v8M770 446v8M986 446v8"/>
+    <g text-anchor="middle">
+      <text class="tick" x="170" y="475">0</text>
+      <text class="tick" x="290" y="475">200</text>
+      <text class="tick" x="530" y="475">600</text>
+      <text class="tick" x="770" y="475">1,000</text>
+      <text class="tick" x="986" y="475">1,360</text>
+    </g>
+  </g>
+
+  <!-- Same origin, wider view. x = 170 + 9 times elapsed milliseconds. -->
+  <g id="interval">
+    <text class="subheading" x="35" y="534">Default measurement interval</text>
+    <text class="tick" x="1085" y="534" text-anchor="end">Both ECHO edges must be detected before 30 ms</text>
+    <path class="leader" d="M182.24 606L207 572H223"/>
+    <text class="teal" x="233" y="579">Result at 1.36 ms</text>
+    <text class="tick" x="1070" y="579" text-anchor="end">Next attempt due</text>
+    <path class="scale" d="M170 606H1070M170 596v20M1070 596v20"/>
+    <path d="M440 588V616" stroke="#bc4813" stroke-width="2.5" stroke-dasharray="5 3"/>
+    <text class="orange" x="455" y="592">Echo deadline</text>
+    <circle id="publication" cx="182.24" cy="606" r="6" fill="#00776f"/>
+    <text class="tick" x="35" y="647">Time (ms)</text>
+    <g text-anchor="middle">
+      <text class="tick" x="170" y="647">0</text>
+      <text class="tick" x="440" y="647">30</text>
+      <text class="tick" x="1070" y="647">100</text>
+    </g>
+  </g>
+</svg>
